@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis Interaktif Bahasa Indonesia Kelas 1</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 30px;
+    }
+    .muted { color: #6b7280; }
+    label, select, button { font-size: 16px; }
+    select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      margin-top: 8px;
+      margin-bottom: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-success { background: #16a34a; color: white; }
+    .question-number {
+      font-size: 14px;
+      color: #6b7280;
+      margin-bottom: 8px;
+    }
+    .question-text {
+      font-size: 22px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+    .options {
+      display: grid;
+      gap: 12px;
+    }
+    .option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border: 2px solid #dbeafe;
+      background: #f8fbff;
+      border-radius: 14px;
+    }
+    .option:hover { background: #eef6ff; }
+    .option.correct {
+      background: #dcfce7;
+      border-color: #22c55e;
+    }
+    .option.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+    }
+    .hidden { display: none; }
+    .topbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .pill {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .feedback {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .feedback.ok { background: #dcfce7; color: #166534; }
+    .feedback.no { background: #fee2e2; color: #991b1b; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .result-score {
+      font-size: 42px;
+      font-weight: 800;
+      color: #2563eb;
+      margin: 10px 0;
+    }
+    .small { font-size: 14px; }
+    ul { line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="setupCard">
+      <h1>Kuis Interaktif Bahasa Indonesia Kelas 1</h1>
+      <p class="muted">Pilih paket soal, lalu mulai kuis. Skor akan muncul otomatis di akhir.</p>
+      <label for="quizSelect">Pilih paket soal</label>
+      <select id="quizSelect"></select>
+      <button class="btn-primary" onclick="startQuiz()">Mulai Kuis</button>
+      <div style="margin-top:18px" class="small muted">
+        Soal diambil dari dokumen soal kamu dan difokuskan pada bagian pilihan ganda yang berbentuk teks.
+      </div>
+    </div>
+
+    <div class="card hidden" id="quizCard">
+      <div class="topbar">
+        <div class="pill" id="sectionName">Paket</div>
+        <div class="pill" id="progressText">Soal 1/10</div>
+        <div class="pill" id="scoreText">Skor: 0</div>
+      </div>
+
+      <div class="question-number" id="questionNumber"></div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsContainer"></div>
+      <div id="feedback" class="feedback hidden"></div>
+
+      <div class="actions">
+        <button class="btn-secondary hidden" id="nextBtn" onclick="nextQuestion()">Soal Berikutnya</button>
+        <button class="btn-secondary" onclick="goHome()">Kembali ke Paket</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <h2>Hasil Kuis</h2>
+      <div class="result-score" id="finalScore">0</div>
+      <p id="finalText"></p>
+      <ul id="summaryList"></ul>
+      <div class="actions">
+        <button class="btn-success" onclick="restartSameQuiz()">Ulangi Paket Ini</button>
+        <button class="btn-secondary" onclick="goHome()">Pilih Paket Lain</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const questionBanks = {
+      "Latihan Harian Materi 1": [
+        { q: "Huruf A, I, U, E, O disebut huruf …", options: ["Angka", "Vokal", "Konsonan"], answer: 1 },
+        { q: "Huruf berikut yang termasuk konsonan adalah …", options: ["B", "U", "O"], answer: 0 },
+        { q: "Huruf awal dari kata ‘ikan’ adalah …", options: ["I", "K", "N"], answer: 0 },
+        { q: "Jika kamu berkata ‘Namaku Andi’, itu adalah ...", options: ["Membaca", "Memperkenalkan diri", "Menghitung"], answer: 1 },
+        { q: "Huruf depan dari kata ‘bola’ adalah …", options: ["L", "B", "A"], answer: 1 },
+        { q: "Huruf berikut yang termasuk vokal adalah …", options: ["T", "E", "S"], answer: 1 },
+        { q: "Bunyi ‘kring-kring’ berasal dari ...", options: ["Jam / Bel", "Ayam", "Kucing"], answer: 0 },
+        { q: "Huruf yang bukan vokal adalah ...", options: ["I", "O", "D"], answer: 2 }
+      ],
+      "Latihan Harian Materi 2": [
+        { q: "Kalimat yang menggunakan tanda seru (!) adalah…", options: ["Ayo kita bermain", "Ayo kita bermain!", "Ayo kita bermain."], answer: 1 },
+        { q: "Tanda seru (!) digunakan untuk menunjukkan…", options: ["Pertanyaan", "Perintah atau ajakan", "Cerita"], answer: 1 },
+        { q: "Contoh kalimat perintah yang benar adalah…", options: ["Kamu sedang apa?", "Tolong ambil bola itu!", "Ini bola saya"], answer: 1 },
+        { q: "Saat bertemu teman, kita sebaiknya mengatakan…", options: ["Diam saja", "Hai, selamat pagi!", "Pergi saja"], answer: 1 },
+        { q: "Kalimat sapaan yang sopan adalah…", options: ["Hei kamu!", "Selamat pagi, teman!", "Kamu siapa memangnya?"], answer: 1 },
+        { q: "Saat bermain, kita harus…", options: ["Curang", "Mematuhi aturan", "Marah"], answer: 1 },
+        { q: "Kalimat berikut yang menggunakan tanda baca yang benar adalah…", options: ["Jangan berlari di kelas!", "Jangan berlari di kelas", "Jangan berlari di kelas,"], answer: 0 },
+        { q: "Jika ingin mengajak teman bermain, kita bisa berkata...", options: ["Ayo bermain bersama!", "Kamu diam saja", "Saya tidak mau"], answer: 0 },
+        { q: "Saat teman berbicara, kita harus…", options: ["Mendengarkan dengan baik", "Mengganggu", "Berteriak"], answer: 0 }
+      ],
+      "PTS Ganjil": [
+        { q: "Huruf vokal adalah…", options: ["B, C, D", "A, I, U, E, O", "K, L, M"], answer: 1 },
+        { q: "Huruf awal dari kata ‘bola’ adalah…", options: ["A", "B", "O"], answer: 1 },
+        { q: "Bunyi ‘meong’ adalah suara…", options: ["Ayam", "Kucing", "Sapi"], answer: 1 },
+        { q: "Kalimat perintah ditandai dengan…", options: ["Tanda tanya (?)", "Tanda titik (.)", "Tanda seru (!)"], answer: 2 },
+        { q: "Saat bertemu teman, kita berkata…", options: ["Pergi sana", "Hai, selamat pagi!", "Diam saja"], answer: 1 },
+        { q: "Perkenalan diri yang benar adalah…", options: ["Pergi sana", "Nama saya Budi", "Diam saja"], answer: 1 },
+        { q: "Saat bermain, kita harus…", options: ["Curang", "Mematuhi aturan", "Marah"], answer: 1 },
+        { q: "Huruf konsonan adalah…", options: ["A, I, U", "B, C, D", "E, O"], answer: 1 }
+      ],
+      "Latihan Harian Materi 3": [
+        { q: "Kalimat yang menggunakan tanda tanya (?) adalah…", options: ["Ayo kita belajar!", "Kamu sudah makan?", "Ini buku saya."], answer: 1 },
+        { q: "Tanda tanya (?) digunakan untuk…", options: ["Bertanya", "Memberi perintah", "Memberi tahu"], answer: 0 },
+        { q: "Kalimat tanya yang benar adalah…", options: ["Kamu pergi ke sekolah.", "Kamu pergi ke sekolah?", "Kamu pergi ke sekolah!"], answer: 1 },
+        { q: "Suku kata ‘ba’ terdapat pada kata…", options: ["Buku", "Baju", "Ibu"], answer: 1 },
+        { q: "Suku kata ‘bi’ terdapat pada kata…", options: ["Bola", "Biru", "Baju"], answer: 1 },
+        { q: "Suku kata ‘bu’ terdapat pada kata…", options: ["Buku", "Bola", "Besi"], answer: 0 },
+        { q: "Suku kata ‘be’ terdapat pada kata…", options: ["Bebek", "Bola", "Baju"], answer: 0 },
+        { q: "Suku kata ‘bo’ terdapat pada kata…", options: ["Buku", "Bola", "Besi"], answer: 1 }
+      ],
+      "Latihan Harian Materi 4": [
+        { q: "Suku kata ‘ga’ terdapat pada kata…", options: ["Gigi", "Guru", "Gajah"], answer: 2 },
+        { q: "Suku kata ‘gi’ terdapat pada kata…", options: ["Gigi", "Gajah", "Goa"], answer: 0 },
+        { q: "Suku kata ‘gu’ terdapat pada kata…", options: ["Gigi", "Gejala", "Guru"], answer: 2 },
+        { q: "Suku kata ‘ge’ terdapat pada kata…", options: ["Gigi", "Gajah", "Gerah"], answer: 2 },
+        { q: "Suku kata ‘go’ terdapat pada kata…", options: ["Gula", "Goreng", "Gelas"], answer: 1 },
+        { q: "Kegiatan setelah bangun tidur adalah…", options: ["Sarapan", "Tidur lagi", "Bermain malam"], answer: 0 },
+        { q: "Kalimat pernyataan yang benar adalah…", options: ["Saya bangun pagi.", "Saya bangun pagi?", "Saya bangun pagi!"], answer: 0 }
+      ],
+      "PAS Ganjil": [
+        { q: "Kalimat yang menggunakan tanda tanya (?) adalah…", options: ["Saya pergi ke sekolah!", "Ini buku saya.", "Kamu sudah makan?"], answer: 2 },
+        { q: "Suku kata ‘bi’ terdapat pada kata…", options: ["Bola", "Guru", "Bibi"], answer: 2 },
+        { q: "Suku kata ‘ga’ terdapat pada kata…", options: ["Gajah", "Bola", "Bebek"], answer: 0 },
+        { q: "Suku kata ‘be’ terdapat pada kata…", options: ["Guru", "Gigi", "Bebek"], answer: 2 },
+        { q: "Kalimat berikut yang merupakan pertanyaan adalah…", options: ["Ini buku saya", "Ambil tas itu!", "Di mana tasmu?"], answer: 2 },
+        { q: "Suku kata ‘go’ terdapat pada kata…", options: ["Gelas", "Baju", "Goreng"], answer: 2 },
+        { q: "Huruf awal kata ‘gigi’ adalah…", options: ["B", "I", "G"], answer: 2 },
+        { q: "Kalimat yang tepat adalah…", options: ["Saya tidak belajar di rumah?", "Saya akan belajar di rumah.", "Saya belajar di rumah!"], answer: 1 }
+      ],
+      "Latihan Harian Materi 5": [
+        { q: "Suku kata ‘ka’ terdapat pada kata…", options: ["Kaki", "Buku", "Gigi"], answer: 0 },
+        { q: "Suku kata ‘ki’ terdapat pada kata…", options: ["Kuda", "Kita", "Bola"], answer: 1 },
+        { q: "Suku kata ‘ku’ terdapat pada kata…", options: ["Kita", "Kuda", "Kaki"], answer: 1 },
+        { q: "Suku kata ‘ke’ terdapat pada kata…", options: ["Kelereng", "Kuda", "Kita"], answer: 0 },
+        { q: "Suku kata ‘ko’ terdapat pada kata…", options: ["Kopi", "Kaki", "Kita"], answer: 0 },
+        { q: "Kalimat yang menunjukkan sikap ramah adalah…", options: ["Saya tidak mau berteman!", "Ayo kita bermain bersama!", "Pergi saja!"], answer: 1 },
+        { q: "Deskripsi yang tepat adalah…", options: ["Kucing bisa terbang", "Kucing berbulu dan berkaki empat", "Kucing hidup di air"], answer: 1 },
+        { q: "Kata yang memiliki suku kata ‘ki’ adalah…", options: ["Kita", "Bola", "Meja"], answer: 0 },
+        { q: "Saat bertemu teman baru, kita harus…", options: ["Bersikap ramah", "Diam saja", "Marah"], answer: 0 }
+      ],
+      "Latihan Harian Materi 6": [
+        { q: "Yang termasuk kebutuhan adalah…", options: ["Mainan", "Makanan", "Balon"], answer: 1 },
+        { q: "Ani sudah makan, tetapi ingin membeli es krim. Yang termasuk keinginan adalah…", options: ["Makan", "Es krim", "Air minum"], answer: 1 },
+        { q: "Yang bukan kebutuhan adalah…", options: ["Nasi", "Air", "Mainan"], answer: 2 },
+        { q: "Perasaan senang ditunjukkan dengan…", options: ["Tersenyum", "Menangis", "Marah"], answer: 0 },
+        { q: "Jika kita sedih, kita bisa…", options: ["Tersenyum", "Bercerita kepada orang tua", "Tertawa"], answer: 1 },
+        { q: "Cerita pendek biasanya terdiri dari…", options: ["Beberapa kalimat pendek", "Angka", "Gambar saja"], answer: 0 },
+        { q: "Jika teman berbeda kesukaan, kita harus…", options: ["Mengejek", "Menghargai", "Marah"], answer: 1 },
+        { q: "Kebutuhan kita saat sekolah adalah…", options: ["Mainan", "Buku", "Balon"], answer: 1 }
+      ],
+      "PTS Genap": [
+        { q: "Suku kata ‘ka’ terdapat pada kata…", options: ["Kaki", "Buku", "Bola"], answer: 0 },
+        { q: "Suku kata ‘ki’ terdapat pada kata…", options: ["Kita", "Kuda", "Meja"], answer: 0 },
+        { q: "Suku kata ‘ko’ terdapat pada kata…", options: ["Kopi", "Kaki", "Kita"], answer: 0 },
+        { q: "Yang termasuk kebutuhan adalah…", options: ["Mainan", "Makanan", "Balon"], answer: 1 },
+        { q: "Yang termasuk keinginan adalah…", options: ["Air minum", "Buku sekolah", "Mainan"], answer: 2 },
+        { q: "Manakah kalimat yang benar tentang kucing?", options: ["Kucing memiliki sirip", "Kucing suka mengeong", "Kucing hidup di laut"], answer: 1 },
+        { q: "Jika teman berbeda kesukaan, kita harus…", options: ["Mengejek", "Menghargai", "Marah"], answer: 1 },
+        { q: "Manakah yang merupakan cerita pendek?", options: ["1, 2, 3", "Ani bermain di taman bersama teman-temannya. Ani merasa senang.", "Gambar kucing"], answer: 1 }
+      ],
+      "Latihan Harian Materi 7": [
+        { q: "Uang digunakan untuk ....", options: ["Bermain", "Membeli barang", "Tidur"], answer: 1 },
+        { q: "Ibu membeli nasi dengan ....", options: ["Batu", "Uang", "Daun"], answer: 1 },
+        { q: "Koin Rp1.000 lebih .... dari Rp500", options: ["Kecil", "Besar", "Sama"], answer: 1 },
+        { q: "Jika kamu ingin membeli pensil, kamu harus pergi ke ....", options: ["Sekolah", "Pasar/toko", "Rumah sakit"], answer: 1 },
+        { q: "Kegiatan membeli dan menjual disebut ....", options: ["Bermain", "Belajar", "Jual beli"], answer: 2 },
+        { q: "Kalimat yang benar adalah ....", options: ["Ingin aku makan", "Aku ingin makan", "Makan ingin aku"], answer: 1 },
+        { q: "Pilih kalimat yang penulisannya paling benar!", options: ["Aku ingin permen", "Aku ingin Permen", "Aku Ingin Permen"], answer: 0 },
+        { q: "Kata ‘aku ingin’ biasanya diikuti oleh ....", options: ["Benda/keinginan", "Angka", "Warna"], answer: 0 },
+        { q: "Perasaan anak pada puisi adalah ....", options: ["Sedih", "Marah", "Senang"], answer: 2 }
+      ],
+      "Latihan Harian Materi 8": [
+        { q: "Siapa yang berlari cepat?", options: ["Kura-kura", "Kelinci", "Burung"], answer: 1 },
+        { q: "Kura-kura berjalan ....", options: ["Cepat", "Pelan", "Terbang"], answer: 1 },
+        { q: "Kelinci dan kura-kura saling ....", options: ["Bertengkar", "Menyapa", "Diam"], answer: 1 },
+        { q: "Burung bergerak dengan cara ....", options: ["Berjalan", "Terbang", "Melompat"], answer: 1 },
+        { q: "Ikan bergerak dengan cara ....", options: ["Berenang", "Terbang", "Berlari"], answer: 0 },
+        { q: "Kelinci bergerak dengan cara ....", options: ["Melompat", "Merayap", "Berenang"], answer: 0 },
+        { q: "Sampah sebaiknya dibuang di ....", options: ["Jalan", "Tempat sampah", "Sungai"], answer: 1 },
+        { q: "Lingkungan bersih membuat kita ....", options: ["Sakit", "Nyaman", "Takut"], answer: 1 },
+        { q: "Kegiatan menjaga kebersihan adalah ....", options: ["Membuang sampah sembarangan", "Menyapu halaman", "Mengotori kelas"], answer: 1 },
+        { q: "Jika lingkungan kotor, kita harus ....", options: ["Diam saja", "Membersihkan", "Bermain saja"], answer: 1 }
+      ],
+      "PAS Genap": [
+        { q: "Rani ingin membeli roti. Ia harus membawa ....", options: ["Buku", "Pensil", "Uang"], answer: 2 },
+        { q: "Uang digunakan untuk ....", options: ["Membeli barang", "Bermain bola", "Tidur"], answer: 0 },
+        { q: "Di mana kita bisa membeli makanan?", options: ["Di perpustakaan", "Di toko", "Di lapangan"], answer: 1 },
+        { q: "Pilih kalimat yang susunannya benar!", options: ["Ingin aku es krim", "Aku es krim ingin", "Aku ingin es krim"], answer: 2 },
+        { q: "Lengkapi kalimat: Aku ingin membeli ....", options: ["Lari", "Roti", "Cepat"], answer: 1 },
+        { q: "Siapa yang suka makan wortel?", options: ["Ayam", "Ikan", "Kelinci"], answer: 2 },
+        { q: "Bagaimana kelinci bergerak?", options: ["Melompat", "Berlari", "Terbang"], answer: 0 },
+        { q: "Setelah membeli makanan, sampah harus ....", options: ["Dibuang sembarangan", "Disimpan di tas", "Dibuang ke tempat sampah"], answer: 2 },
+        { q: "Lingkungan bersih membuat kita ....", options: ["Sehat", "Sakit", "Takut"], answer: 0 },
+        { q: "Jika melihat sampah di kelas, kita sebaiknya ....", options: ["Diam", "Membuangnya", "Menendangnya"], answer: 1 }
+      ]
+    };
+
+    const quizSelect = document.getElementById('quizSelect');
+    const setupCard = document.getElementById('setupCard');
+    const quizCard = document.getElementById('quizCard');
+    const resultCard = document.getElementById('resultCard');
+    const sectionName = document.getElementById('sectionName');
+    const progressText = document.getElementById('progressText');
+    const scoreText = document.getElementById('scoreText');
+    const questionNumber = document.getElementById('questionNumber');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedback = document.getElementById('feedback');
+    const nextBtn = document.getElementById('nextBtn');
+    const finalScore = document.getElementById('finalScore');
+    const finalText = document.getElementById('finalText');
+    const summaryList = document.getElementById('summaryList');
+
+    Object.keys(questionBanks).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = `${name} (${questionBanks[name].length} soal)`;
+      quizSelect.appendChild(opt);
+    });
+
+    let currentQuizName = '';
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+    let correctCount = 0;
+    let wrongCount = 0;
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function startQuiz() {
+      currentQuizName = quizSelect.value;
+      currentQuestions = shuffle(questionBanks[currentQuizName]);
+      currentIndex = 0;
+      score = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      setupCard.classList.add('hidden');
+      resultCard.classList.add('hidden');
+      quizCard.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      nextBtn.classList.add('hidden');
+      feedback.classList.add('hidden');
+      feedback.className = 'feedback hidden';
+
+      const item = currentQuestions[currentIndex];
+      sectionName.textContent = currentQuizName;
+      progressText.textContent = `Soal ${currentIndex + 1}/${currentQuestions.length}`;
+      scoreText.textContent = `Skor: ${score}`;
+      questionNumber.textContent = `Nomor ${currentIndex + 1}`;
+      questionText.textContent = item.q;
+      optionsContainer.innerHTML = '';
+
+      item.options.forEach((opt, idx) => {
+        const button = document.createElement('button');
+        button.className = 'option';
+        button.innerHTML = `<strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}`;
+        button.onclick = () => selectAnswer(idx, button);
+        optionsContainer.appendChild(button);
+      });
+    }
+
+    function selectAnswer(selectedIndex, selectedButton) {
+      if (answered) return;
+      answered = true;
+
+      const item = currentQuestions[currentIndex];
+      const allButtons = document.querySelectorAll('.option');
+
+      allButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === item.answer) btn.classList.add('correct');
+      });
+
+      if (selectedIndex === item.answer) {
+        score += 10;
+        correctCount += 1;
+        feedback.textContent = 'Benar! Bagus sekali.';
+        feedback.className = 'feedback ok';
+      } else {
+        wrongCount += 1;
+        selectedButton.classList.add('wrong');
+        feedback.textContent = `Belum tepat. Jawaban yang benar: ${String.fromCharCode(65 + item.answer)}. ${item.options[item.answer]}`;
+        feedback.className = 'feedback no';
+      }
+
+      scoreText.textContent = `Skor: ${score}`;
+      feedback.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      currentIndex += 1;
+      if (currentIndex >= currentQuestions.length) {
+        showResult();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function showResult() {
+      quizCard.classList.add('hidden');
+      resultCard.classList.remove('hidden');
+      finalScore.textContent = `${score}`;
+      const maxScore = currentQuestions.length * 10;
+      const percent = Math.round((score / maxScore) * 100);
+      let message = 'Tetap semangat belajar!';
+      if (percent >= 90) message = 'Hebat! Nilaimu sangat baik.';
+      else if (percent >= 75) message = 'Bagus! Kamu sudah paham banyak materi.';
+      else if (percent >= 60) message = 'Cukup baik. Sedikit lagi pasti bisa lebih bagus.';
+
+      finalText.textContent = `${message} Kamu menjawab benar ${correctCount} dari ${currentQuestions.length} soal.`;
+      summaryList.innerHTML = `
+        <li>Paket: <strong>${currentQuizName}</strong></li>
+        <li>Jawaban benar: <strong>${correctCount}</strong></li>
+        <li>Jawaban salah: <strong>${wrongCount}</strong></li>
+        <li>Nilai akhir: <strong>${score} / ${maxScore}</strong></li>
+        <li>Persentase: <strong>${percent}%</strong></li>
+      `;
+    }
+
+    function restartSameQuiz() {
+      if (!currentQuizName) return;
+      currentQuestions = shuffle(questionBanks[currentQuizName]);
+      currentIndex = 0;
+      score = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      resultCard.classList.add('hidden');
+      quizCard.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function goHome() {
+      quizCard.classList.add('hidden');
+      resultCard.classList.add('hidden');
+      setupCard.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
